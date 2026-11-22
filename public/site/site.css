@@ -79,7 +79,9 @@ a { color: inherit; }
 .rule { width: 64px; height: 1px; background: var(--accent); margin-bottom: 28px; }
 .avatar { position: relative; width: 112px; height: 112px; }
 .avatar::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: color-mix(in oklab, var(--accent) 15%, transparent); }
-.avatar img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); border-radius: 50%; object-fit: cover; border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent); }
+/* Discord avatar decorations are 1.2x the avatar and centered on it. */
+.avatar .deco { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); pointer-events: none; }
+.avatar .pfp { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); border-radius: 50%; object-fit: cover; border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent); }
 .profile h1 { font-family: var(--font-display); font-weight: 500; font-size: 3rem; line-height: 1; letter-spacing: -.02em; margin: 24px 0 0; }
 .handle { margin: 10px 0 0; color: var(--muted); font-size: .875rem; letter-spacing: .02em; }
 .bio { margin: 16px 0 0; max-width: 20rem; color: color-mix(in oklab, var(--fg) 80%, transparent); text-wrap: pretty; }

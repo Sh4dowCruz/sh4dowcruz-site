@@ -292,7 +292,7 @@ async function fromLanyard() {
   const r = await fetch("https://api.lanyard.rest/v1/users/" + DISCORD_ID);
   const j = await r.json();
   if (!j || !j.success || !j.data || !j.data.discord_status) throw new Error("lanyard");
-  return { status: j.data.discord_status, activity: describeActivity(j.data.activities) };
+  return { status: j.data.discord_status, activity: describeActivity(j.data.activities), user: j.data.discord_user || null };
 }
 async function fromC99() {
   const r = await fetch("https://discord.c99.nl/api/user/" + DISCORD_ID);
@@ -301,10 +301,36 @@ async function fromC99() {
   if (!d || !d.status) throw new Error("c99");
   return { status: d.status, activity: d.game ? describeActivity([d.game]) : "" };
 }
+/* ---------- Discord avatar ---------- */
+// The page starts with a saved copy of the Discord avatar; Lanyard keeps it current. /avatar.jpg is the last resort.
+const avatarImg = $("#avatarImg"), avatarDeco = $("#avatarDeco");
+const stillMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const failedAvatars = new Set();
+function avatarFallback() { if (avatarImg && !avatarImg.src.endsWith("/avatar.jpg")) { failedAvatars.add(avatarImg.getAttribute("src")); avatarImg.src = "/avatar.jpg"; } }
+if (avatarImg) {
+  avatarImg.addEventListener("error", avatarFallback);
+  if (avatarImg.complete && avatarImg.naturalWidth === 0) avatarFallback();
+}
+function setIfChanged(img, url) { if (img && url && !failedAvatars.has(url) && img.getAttribute("src") !== url) img.setAttribute("src", url); }
+function paintAvatar(u) {
+  if (!u || !u.id || !avatarImg) return;
+  if (u.avatar) {
+    const animated = String(u.avatar).startsWith("a_") && !stillMotion;
+    setIfChanged(avatarImg, `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.${animated ? "gif" : "png"}?size=256`);
+  }
+  const asset = u.avatar_decoration_data && u.avatar_decoration_data.asset;
+  if (asset && avatarDeco) {
+    setIfChanged(avatarDeco, `https://cdn.discordapp.com/avatar-decoration-presets/${asset}.png?size=240&passthrough=${stillMotion ? "false" : "true"}`);
+    avatarDeco.onerror = () => { avatarDeco.hidden = true; };
+    avatarDeco.hidden = false;
+  } else if (avatarDeco) avatarDeco.hidden = true;
+}
+
 async function loadPresence() {
   let p = null;
   try { p = await fromLanyard(); } catch { try { p = await fromC99(); } catch {} }
   if (!p) return;
+  paintAvatar(p.user);
   const label = (STATUS_LABEL[p.status] || "Offline") + (p.activity ? " · " + p.activity : "");
   $("#presenceDot").className = STATUS_LABEL[p.status] ? p.status : "";
   $("#presenceText").textContent = label;
