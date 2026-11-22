@@ -269,22 +269,47 @@ function paintTrack(url) {
 }
 
 /* ---------- Discord status ---------- */
+// Lanyard reports status plus games, watching, music and custom status; discord.c99.nl is the backup (status only).
 const DISCORD_ID = "549099852680658952";
+const STATUS_LABEL = { online: "Online", idle: "Idle", dnd: "Busy" };
+function describeActivity(list) {
+  const acts = Array.isArray(list) ? list : [];
+  // A game first, then streaming, watching, music, competing; the custom status only if nothing else is going on.
+  for (const type of [0, 1, 3, 2, 5]) {
+    const a = acts.find((x) => x && x.type === type && x.name);
+    if (!a) continue;
+    const name = String(a.name).trim(), details = String(a.details || "").trim(), state = String(a.state || "").trim();
+    if (type === 0) return "Playing " + name;
+    if (type === 1) return "Streaming " + (details || name);
+    if (type === 3) return "Watching " + (details || name);
+    if (type === 2) return "Listening to " + (name === "Spotify" && details ? details + (state ? " by " + state : "") : name);
+    if (type === 5) return "Competing in " + name;
+  }
+  const custom = acts.find((x) => x && x.type === 4 && (x.state || "").trim());
+  return custom ? custom.state.trim() : "";
+}
+async function fromLanyard() {
+  const r = await fetch("https://api.lanyard.rest/v1/users/" + DISCORD_ID);
+  const j = await r.json();
+  if (!j || !j.success || !j.data || !j.data.discord_status) throw new Error("lanyard");
+  return { status: j.data.discord_status, activity: describeActivity(j.data.activities) };
+}
+async function fromC99() {
+  const r = await fetch("https://discord.c99.nl/api/user/" + DISCORD_ID);
+  // This service sends a valid status with a 404 code, so read the body either way.
+  let d = null; try { d = await r.json(); } catch {}
+  if (!d || !d.status) throw new Error("c99");
+  return { status: d.status, activity: d.game ? describeActivity([d.game]) : "" };
+}
 async function loadPresence() {
-  try {
-    const r = await fetch("https://discord.c99.nl/api/user/" + DISCORD_ID);
-    // The service sometimes sends a valid status with an error code (e.g. 404 when there's no activity), so read the body either way.
-    let d = null; try { d = await r.json(); } catch {}
-    if (!d || !d.status) return;
-    const g = d.game || {}, name = (g.name || "").trim();
-    let act = "";
-    if (g.type === 4) act = (g.state || "").trim();
-    else if (name) act = ({ 0: "Playing ", 1: "Streaming ", 2: "Listening to ", 3: "Watching ", 5: "Competing in " }[g.type] || "") + name;
-    const label = ({ online: "Online", idle: "Idle", dnd: "Busy" }[d.status] || "Offline") + (act ? " · " + act : "");
-    $("#presenceDot").className = ["online", "idle", "dnd"].includes(d.status) ? d.status : "";
-    $("#presenceText").textContent = label;
-    $("#presence").hidden = false;
-  } catch {}
+  let p = null;
+  try { p = await fromLanyard(); } catch { try { p = await fromC99(); } catch {} }
+  if (!p) return;
+  const label = (STATUS_LABEL[p.status] || "Offline") + (p.activity ? " · " + p.activity : "");
+  $("#presenceDot").className = STATUS_LABEL[p.status] ? p.status : "";
+  $("#presenceText").textContent = label;
+  $("#presence").title = label;
+  $("#presence").hidden = false;
 }
 loadPresence();
 setInterval(() => { if (document.visibilityState === "visible") loadPresence(); }, 30000);
