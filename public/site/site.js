@@ -273,8 +273,8 @@ const DISCORD_ID = "549099852680658952";
 async function loadPresence() {
   try {
     const r = await fetch("https://discord.c99.nl/api/user/" + DISCORD_ID);
-    if (!r.ok) return;
-    const d = await r.json();
+    // The service sometimes sends a valid status with an error code (e.g. 404 when there's no activity), so read the body either way.
+    let d = null; try { d = await r.json(); } catch {}
     if (!d || !d.status) return;
     const g = d.game || {}, name = (g.name || "").trim();
     let act = "";
