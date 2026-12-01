@@ -1293,7 +1293,9 @@ const study = (() => {
 let route = "home";
 function go() {
   const h = location.hash.replace("#", "");
-  route = h === "board" || h === "study" ? h : "home";
+  // Study is turned off for now (no Claude API calls); restore the line below to bring it back.
+  // route = h === "board" || h === "study" ? h : "home";
+  route = h === "board" ? h : "home";
   $("#view-home").hidden = route !== "home";
   $("#view-board").hidden = route !== "board";
   $("#view-study").hidden = route !== "study";

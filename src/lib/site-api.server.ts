@@ -144,6 +144,7 @@ function visitorId(request: Request): string {
 
 type StudyBody = { mode?: unknown; count?: unknown; text?: unknown; images?: unknown };
 
+// Study is turned off for now: nothing calls this (see src/routes/api/study.ts). Kept so it can be switched back on.
 export async function studyResponse(request: Request): Promise<Response> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return json({ error: "Study isn't switched on yet." }, 503);
